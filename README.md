@@ -24,7 +24,7 @@ This repository contains two related but separate applications:
 
 ### Universal Features (Both Apps)
 - **18 Stunning Themes**: Classic, Dark Blue, Purple, Green, Red, Orange, Pink, Midnight, Aqua, Sunset, Forest, Ocean, Neon, Retro, Cyber, Minimal, Vintage, Aurora
-- **Typography Variety**: Each theme has carefully selected fonts
+- **Thoughtful Typography**: Locally bundled Manrope with system font fallback
 - **Keyboard Navigation**: Arrow keys, spacebar, number keys, and shortcuts
 - **Theme Persistence**: Remembers your preferred theme
 - **Responsive Design**: Works on all screen sizes
@@ -115,3 +115,12 @@ This project is open source and available under the [MIT License](LICENSE).
 ⭐ **Star this repository if you find it useful!**
 
 Made with ❤️ by Rijan
+
+### Chrome new tab clock
+
+The extension replaces Chrome's New Tab page with a StandBy-inspired clock.
+Build a downloadable ZIP with `./scripts/package-extension.sh`, extract
+`dist/standby-clock-extension.zip`, then load the extracted folder through
+`chrome://extensions` → **Developer mode** → **Load unpacked**. Confirm Chrome's
+new-tab prompt if shown. See the [extension guide](browser-extension/README.md)
+for controls, conflicts, and how to restore Chrome's default New Tab page.

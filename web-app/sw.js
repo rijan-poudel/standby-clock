@@ -1,12 +1,13 @@
 // Apple Standby Clock — Service Worker
 // Bump CACHE_NAME on every release that changes cached assets.
-const CACHE_NAME = 'apple-standby-clock-v1.0.1';
+const CACHE_NAME = 'apple-standby-clock-v1.0.5';
 // Relative URLs: the app is served from a sub-path on GitHub Pages
 // (e.g. /standby-clock/), so root-absolute paths would 404.
 const urlsToCache = [
   './',
   './index.html',
   './css/styles.css',
+  './fonts/manrope-latin.woff2',
   './js/app.js',
   './js/themes.js',
   './manifest.json',
@@ -31,7 +32,7 @@ self.addEventListener('activate', event => {
     caches.keys()
       .then(cacheNames => Promise.all(
         cacheNames
-          .filter(cacheName => cacheName !== CACHE_NAME)
+          .filter(cacheName => cacheName.startsWith('apple-standby-clock-') && cacheName !== CACHE_NAME)
           .map(cacheName => caches.delete(cacheName))
       ))
       .then(() => self.clients.claim())

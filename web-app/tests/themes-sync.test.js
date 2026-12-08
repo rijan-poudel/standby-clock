@@ -33,12 +33,7 @@ test('no consumer hardcodes its own theme list', () => {
   }
 });
 
-test('theme fonts are lazy-loaded, not render-blocking', () => {
+test('clock uses local fonts without an external font stylesheet', () => {
   const html = fs.readFileSync(path.join(root, 'web-app', 'index.html'), 'utf8');
-  assert.ok(!html.includes('css2?family='), 'index.html must not load all fonts up front');
-  const { THEME_FONTS } = require('../js/app.js');
-  // Every non-default theme either has a lazy font or uses system fonts.
-  for (const theme of shared.THEMES) {
-    assert.ok(theme in THEME_FONTS || ['default', 'dark-blue', 'purple', 'green', 'red', 'orange', 'pink', 'minimal'].includes(theme), theme);
-  }
+  assert.ok(!html.includes('fonts.googleapis.com'));
 });

@@ -7,8 +7,8 @@
     "start": "npx serve .",
     "dev": "npx live-server .",
     "build": "echo 'Static site - no build process needed'",
-    "test": "node --test tests/clock.test.js tests/badge.test.js tests/themes-sync.test.js tests/manifest-assets.test.js",
-    "lint": "node --check js/app.js && node --check js/themes.js && node --check sw.js && node --check ../browser-extension/background.js && node --check ../browser-extension/js/themes.js && node --check ../browser-extension/js/popup.js && node --check ../browser-extension/js/detached.js && node --check ../shared/themes.js && node --check ../scripts/sync-themes.js",
+    "test": "node --test tests/clock.test.js tests/badge.test.js tests/themes-sync.test.js tests/manifest-assets.test.js tests/newtab.test.js tests/site-controls.test.js",
+    "lint": "node --check js/app.js && node --check js/themes.js && node --check sw.js && node --check ../browser-extension/background.js && node --check ../browser-extension/js/themes.js && node --check ../browser-extension/js/popup.js && node --check ../browser-extension/js/detached.js && node --check ../shared/themes.js && node --check ../scripts/sync-themes.js && node --check ../browser-extension/js/newtab.js",
     "format": "npx prettier --write .",
     "deploy": "echo 'Deploy to your preferred hosting service'"
   },

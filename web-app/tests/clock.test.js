@@ -29,3 +29,13 @@ test('nextThemeIndex wraps both directions', () => {
   assert.equal(nextThemeIndex(0, -1, 18), 17);
   assert.equal(nextThemeIndex(5, -1, 18), 4);
 });
+
+test('web clock switches correctly between 12 and 24 hour display', () => {
+  const { AppleStandbyClock } = require('../js/app.js');
+  const clock = Object.create(AppleStandbyClock.prototype);
+  const date = new Date(2024, 0, 1, 23, 7);
+  clock.hour24 = true;
+  assert.deepEqual(clock.formatTime(date), { hours: '23', minutes: '07', ampm: '' });
+  clock.hour24 = false;
+  assert.deepEqual(clock.formatTime(date), { hours: '11', minutes: '07', ampm: 'PM' });
+});
