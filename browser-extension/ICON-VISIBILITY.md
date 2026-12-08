@@ -14,7 +14,7 @@ The time badge next to the icon can be made more visible:
 - **Simplified format**: Removes leading zeros for better readability
 
 ### 2. **High-Quality Icons**
-Use the `icon-generator.html` to create better icons:
+Use the `tools/icon-generator.html` (repo root) to create better icons:
 - Clean, simple clock design
 - High contrast black background with white clock
 - Multiple sizes for different display contexts

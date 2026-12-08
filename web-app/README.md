@@ -15,12 +15,11 @@ A beautiful, responsive clock application inspired by Apple's standby mode with 
 ## 🚀 Quick Start
 
 ### Online Demo
-Visit the live demo: [Your deployed URL here]
+Visit the live demo: https://rijankanxo.github.io/standby-clock/
 
 ### Local Development
 1. Clone this repository
-2. Open `index.html` in your browser
-3. Or use a local server:
+2. Serve over HTTP (the service worker and PWA manifest do not work on `file://`):
    ```bash
    npx http-server . -p 3000
    # or
@@ -120,25 +119,24 @@ web-app/
 
 ### GitHub Pages
 1. Enable GitHub Pages in repository settings
-2. Set source to `web-app` folder
-3. Access via `https://username.github.io/repo-name`
+2. Set source to GitHub Actions; the Pages workflow deploys `web-app/`
+3. Access the Pages URL shown in your repository settings
 
 ## 🎨 Customization
 
 ### Adding New Themes
-1. Add theme variables in `css/styles.css`
-2. Add theme preview in both dropdown and dot selectors
-3. Update themes array in `js/app.js`
-4. Add theme name in `getThemeDisplayName()` method
+1. Add the theme id to `shared/themes.js` (`THEMES`, `THEME_DISPLAY_NAMES`, `BADGE_COLORS`)
+2. Run `node scripts/sync-themes.js` to regenerate `js/themes.js` + `browser-extension/js/themes.js`
+3. Add theme variables in `css/styles.css` (+ extension `css/themes.css`)
+4. Add theme preview in both dropdown and dot selectors in `index.html`
+5. Add the theme font to `THEME_FONTS` in `js/app.js` (or use system fonts)
 
 ### Custom Fonts
-1. Import in `index.html` head section
-2. Add font-family to theme CSS variables
-3. Update theme definitions
+Fonts load lazily per theme: add the family to `THEME_FONTS` in `js/app.js` (Google Fonts `family=` spec, trimmed weights) and reference it in the theme's `font-family` in `css/styles.css`. Do not add a render-blocking all-families stylesheet to `index.html`.
 
 ## 📄 License
 
-This project is open source and available under the [MIT License](LICENSE).
+This project is open source and available under the [MIT License](../LICENSE).
 
 ## 🤝 Contributing
 
@@ -150,4 +148,4 @@ If you have any questions or issues, please open an issue on GitHub.
 
 ---
 
-Made with ❤️ by [Your Name]
+Made with ❤️ by Rijan

@@ -1,63 +1,72 @@
 // Apple Standby Clock Extension - Popup Script
+// Theme list comes from js/themes.js (canonical: shared/themes.js).
+const POPUP_THEMES = window.StandbyThemes.THEMES;
+
 class ClockPopup {
     constructor() {
-        this.themes = [
-            'default', 'dark-blue', 'purple', 'green', 'red', 'orange', 'pink',
-            'midnight', 'aqua', 'sunset', 'forest', 'ocean', 'neon', 'retro',
-            'cyber', 'minimal', 'vintage', 'aurora'
-        ];
+        this.themes = POPUP_THEMES;
         this.currentTheme = 'default';
+        this.clockTimeout = null;
         this.init();
     }
 
     init() {
-        this.startClock(); // Start clock immediately for fast display
+        this.startClock();
         this.setupEventListeners();
-        this.loadTheme(); // Load theme after basic functionality
-        this.loadBadgeToggleState(); // Load badge toggle state
+        this.loadTheme();
+        this.loadBadgeToggleState();
     }
 
     setupEventListeners() {
-        // Theme button
         document.getElementById('themeBtn').addEventListener('click', () => {
             this.toggleThemeSelector();
         });
-
-        // Detach button
         document.getElementById('detachBtn').addEventListener('click', () => {
             this.openDetachedWindow();
         });
-
-        // Fullsize button
         document.getElementById('fullsizeBtn').addEventListener('click', () => {
             this.openFullsizeWindow();
         });
-
-        // Badge toggle
         document.getElementById('badgeToggle').addEventListener('change', (e) => {
             this.toggleBadgeDisplay(e.target.checked);
         });
-
-        // Theme options
         document.querySelectorAll('.theme-option').forEach(option => {
             option.addEventListener('click', () => {
-                const theme = option.dataset.theme;
-                this.setTheme(theme);
+                this.setTheme(option.dataset.theme);
                 this.hideThemeSelector();
             });
+            option.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.setTheme(option.dataset.theme);
+                    this.hideThemeSelector();
+                    document.getElementById('themeBtn').focus();
+                }
+            });
         });
-
-        // Close theme selector when clicking outside
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.theme-selector') && !e.target.closest('.theme-btn')) {
                 this.hideThemeSelector();
             }
         });
+        window.addEventListener('beforeunload', () => this.stopClock());
     }
 
     startClock() {
+        this.stopClock();
         this.updateClock();
-        setInterval(() => this.updateClock(), 1000);
+        const tick = () => {
+            this.updateClock();
+            this.clockTimeout = setTimeout(tick, 1000 - (Date.now() % 1000));
+        };
+        this.clockTimeout = setTimeout(tick, 1000 - (Date.now() % 1000));
+    }
+
+    stopClock() {
+        if (this.clockTimeout) {
+            clearTimeout(this.clockTimeout);
+            this.clockTimeout = null;
+        }
     }
 
     updateClock() {
@@ -68,77 +77,54 @@ class ClockPopup {
 
         document.getElementById('hours').textContent = hours.toString().padStart(2, '0');
         document.getElementById('minutes').textContent = minutes.toString().padStart(2, '0');
+        const ampmEl = document.getElementById('ampm');
+        if (ampmEl) ampmEl.textContent = ampm;
 
-        // Update date
-        const options = { 
-            weekday: 'long', 
-            month: 'long', 
-            day: 'numeric' 
-        };
-        const dateString = now.toLocaleDateString('en-US', options);
-        document.getElementById('dateDisplay').textContent = dateString + ' ' + ampm;
+        const options = { weekday: 'long', month: 'long', day: 'numeric' };
+        document.getElementById('dateDisplay').textContent =
+            now.toLocaleDateString(undefined, options);
     }
 
     loadTheme() {
-        // Load theme directly from storage to prevent flickering
         chrome.storage.sync.get(['theme'], (result) => {
-            const savedTheme = result.theme || 'default';
-            this.setTheme(savedTheme);
+            this.setTheme(this.themes.includes(result.theme) ? result.theme : 'default');
         });
     }
 
     setTheme(theme) {
+        if (!this.themes.includes(theme)) theme = 'default';
         this.currentTheme = theme;
-        document.body.className = `theme-${theme}`;
-        
-        // Highlight active theme
+        // Toggle only theme classes — don't wipe e.g. theme-selector-expanded.
+        document.body.classList.remove(...this.themes.map(t => `theme-${t}`));
+        if (theme !== 'default') document.body.classList.add(`theme-${theme}`);
+
         document.querySelectorAll('.theme-option').forEach(opt => {
             opt.classList.toggle('active', opt.dataset.theme === theme);
         });
-        
-        // Save theme
         chrome.runtime.sendMessage({ action: 'saveTheme', theme: theme });
     }
 
     toggleThemeSelector() {
         const selector = document.getElementById('themeSelector');
         const isShowing = selector.classList.toggle('show');
-        
-        // Toggle body class for height animation
-        if (isShowing) {
-            document.body.classList.add('theme-selector-expanded');
-        } else {
-            document.body.classList.remove('theme-selector-expanded');
-        }
+        document.body.classList.toggle('theme-selector-expanded', isShowing);
+        document.getElementById('themeBtn').setAttribute('aria-expanded', String(isShowing));
     }
 
     hideThemeSelector() {
-        const selector = document.getElementById('themeSelector');
-        selector.classList.remove('show');
-        
-        // Remove body class to collapse height
+        document.getElementById('themeSelector').classList.remove('show');
         document.body.classList.remove('theme-selector-expanded');
+        document.getElementById('themeBtn').setAttribute('aria-expanded', 'false');
     }
 
     openDetachedWindow() {
-        console.log('Opening detached window with theme:', this.currentTheme);
-        
-        try {
-            chrome.runtime.sendMessage({ 
-                action: 'openDetachedWindow', 
-                theme: this.currentTheme 
-            }, (response) => {
-                if (chrome.runtime.lastError) {
-                    console.error('Message error:', chrome.runtime.lastError.message);
-                    return;
-                }
-                console.log('Message sent successfully:', response);
-                // Close popup after successful response
-                window.close();
-            });
-        } catch (error) {
-            console.error('Failed to send message:', error);
-        }
+        chrome.runtime.sendMessage({
+            action: 'openDetachedWindow',
+            theme: this.currentTheme
+        }, () => {
+            if (chrome.runtime.lastError) return;
+            window.close();
+        });
     }
 
     openFullsizeWindow() {
@@ -147,23 +133,18 @@ class ClockPopup {
     }
 
     toggleBadgeDisplay(enabled) {
-        chrome.runtime.sendMessage({ 
-            action: 'toggleBadge', 
-            enabled: enabled 
-        });
-        
-        chrome.storage.sync.set({ showTimeInBadge: enabled });
+        // Background persists showTimeInBadge — don't write it twice here.
+        chrome.runtime.sendMessage({ action: 'toggleBadge', enabled: enabled });
     }
 
     loadBadgeToggleState() {
         chrome.storage.sync.get(['showTimeInBadge'], (result) => {
-            const enabled = result.showTimeInBadge !== false; // default to true
-            document.getElementById('badgeToggle').checked = enabled;
+            document.getElementById('badgeToggle').checked =
+                result.showTimeInBadge !== false;
         });
     }
 }
 
-// Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
     new ClockPopup();
 });

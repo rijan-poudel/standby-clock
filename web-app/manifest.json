@@ -2,15 +2,18 @@
   "name": "Apple Standby Clock",
   "short_name": "StandbyClock",
   "description": "A beautiful Apple Standby-style clock with multiple themes",
-  "version": "1.0.0",
-  "start_url": "/",
+  "version": "1.0.1",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
   "orientation": "any",
-  "scope": "/",
+  "scope": "./",
   "lang": "en",
-  "categories": ["utilities", "productivity"],
+  "categories": [
+    "utilities",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "./assets/images/icon-72x72.png",
@@ -80,7 +83,7 @@
       "name": "Open Clock",
       "short_name": "Clock",
       "description": "Open the main clock interface",
-      "url": "/",
+      "url": "./",
       "icons": [
         {
           "src": "./assets/images/icon-96x96.png",

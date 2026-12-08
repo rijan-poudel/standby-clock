@@ -45,7 +45,7 @@ You can use these tools to generate all required sizes from a single source imag
 - SVG source for best quality scaling
 
 ## Current Status
-📁 **Directory created but empty** - Add your custom images here to complete the professional deployment setup.
+✅ Icons, favicons, preview and screenshots are generated (black clock glyph on transparent/black). Replace with branded artwork when ready.
 
 ---
 

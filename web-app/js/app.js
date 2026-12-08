@@ -1,31 +1,78 @@
 /**
  * Apple Standby Clock Application
  * Professional JavaScript Module
- * 
+ *
  * Features:
- * - Real-time clock display with 12-hour format
+ * - Real-time clock display with 12-hour format (incl. AM/PM)
  * - Multiple color themes with smooth transitions
  * - Local storage for theme persistence
  * - Keyboard shortcuts and accessibility
  * - Responsive design support
  */
 
+// Theme definitions come from the canonical shared/themes.js
+// (loaded via <script> before this file, or require()d in Node tests).
+// Run `node scripts/sync-themes.js` after editing shared/themes.js.
+const SHARED_THEMES = (() => {
+    if (typeof window !== 'undefined' && window.StandbyThemes) return window.StandbyThemes;
+    if (typeof globalThis !== 'undefined' && globalThis.StandbyThemes) return globalThis.StandbyThemes;
+    if (typeof require !== 'undefined') {
+        try { return require('./themes.js'); } catch (e) { /* fall through */ }
+    }
+    throw new Error('StandbyThemes not loaded — include js/themes.js before js/app.js');
+})();
+
+const THEMES = SHARED_THEMES.THEMES;
+const THEME_DISPLAY_NAMES = SHARED_THEMES.THEME_DISPLAY_NAMES;
+const isValidTheme = SHARED_THEMES.isValidTheme;
+const formatTime = SHARED_THEMES.formatTime;
+const nextThemeIndex = SHARED_THEMES.nextThemeIndex;
+
+const STORAGE_KEY = 'theme';
+const LEGACY_STORAGE_KEY = 'appleStandbyClockTheme';
+
+// Web fonts are loaded lazily per theme (see loadThemeFont) instead of
+// one render-blocking stylesheet with every family. Each entry is the
+// Google Fonts family spec for that theme; 'default'/'minimal' use
+// system fonts and need no download.
+const THEME_FONTS = {
+    'midnight': 'JetBrains+Mono:wght@400;700',
+    'aqua': 'Space+Mono:wght@400;700',
+    'sunset': 'Poppins:wght@400;600',
+    'forest': 'Inter:wght@400;500',
+    'ocean': 'Roboto+Mono:wght@400;500',
+    'neon': 'Orbitron:wght@400;700',
+    'retro': 'Press+Start+2P',
+    'cyber': 'Rajdhani:wght@400;600',
+    'vintage': 'Courier+Prime:wght@400;700',
+    'aurora': 'Nunito:wght@400;600'
+};
+const _loadedFonts = new Set();
+function loadThemeFont(themeName) {
+    const spec = THEME_FONTS[themeName];
+    if (!spec || _loadedFonts.has(spec) || typeof document === 'undefined') return;
+    _loadedFonts.add(spec);
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = `https://fonts.googleapis.com/css2?family=${spec}&display=swap`;
+    document.head.appendChild(link);
+}
+
 class AppleStandbyClock {
     constructor() {
-        this.themes = [
-            'default', 'dark-blue', 'purple', 'green', 'red', 'orange', 'pink',
-            'midnight', 'aqua', 'sunset', 'forest', 'ocean', 'neon', 'retro',
-            'cyber', 'minimal', 'vintage', 'aurora'
-        ];
+        this.themes = THEMES;
         this.currentThemeIndex = 0;
-        this.clockUpdateInterval = null;
-        
+        this.clockUpdateTimeout = null;
+        this._lastAnnouncedMinute = null;
+
+        // Bound handlers so destroy() can actually remove them.
+        this._onKeydown = (e) => this.handleKeydown(e);
+        this._onScreenWake = (e) => this.handleScreenWake(e);
+        this._onVisibilityChange = () => this.handleVisibilityChange();
+
         this.init();
     }
 
-    /**
-     * Initialize the clock application
-     */
     init() {
         this.setupEventListeners();
         this.startClock();
@@ -33,11 +80,7 @@ class AppleStandbyClock {
         this.setupAccessibility();
     }
 
-    /**
-     * Setup all event listeners
-     */
     setupEventListeners() {
-        // Theme toggle button
         const themeToggle = document.querySelector('.theme-toggle');
         if (themeToggle) {
             themeToggle.addEventListener('click', (e) => {
@@ -46,7 +89,6 @@ class AppleStandbyClock {
             });
         }
 
-        // Theme dropdown items
         document.querySelectorAll('.theme-dropdown-item').forEach(item => {
             const theme = item.dataset.theme;
             if (theme) {
@@ -55,347 +97,269 @@ class AppleStandbyClock {
                     this.setTheme(theme);
                     this.hideDropdown();
                 });
+                item.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        this.setTheme(theme);
+                        this.hideDropdown();
+                        document.querySelector('.theme-toggle')?.focus();
+                    }
+                });
             }
         });
 
-        // Theme dots
         document.querySelectorAll('.theme-dot').forEach(dot => {
-            const theme = Array.from(dot.classList).find(cls => 
-                cls !== 'theme-dot' && cls !== 'active'
-            );
+            const theme = dot.dataset.theme ||
+                Array.from(dot.classList).find(cls =>
+                    cls !== 'theme-dot' && cls !== 'active'
+                );
             if (theme) {
                 dot.addEventListener('click', () => this.setTheme(theme));
             }
         });
 
-        // Navigation arrows
         const prevBtn = document.querySelector('.theme-prev');
         const nextBtn = document.querySelector('.theme-next');
-        
-        if (prevBtn) {
-            prevBtn.addEventListener('click', () => this.navigateTheme(-1));
-        }
-        
-        if (nextBtn) {
-            nextBtn.addEventListener('click', () => this.navigateTheme(1));
-        }
+        if (prevBtn) prevBtn.addEventListener('click', () => this.navigateTheme(-1));
+        if (nextBtn) nextBtn.addEventListener('click', () => this.navigateTheme(1));
 
-        // Close dropdown when clicking outside
         document.addEventListener('click', (e) => {
-            const themeToggle = document.querySelector('.theme-toggle');
+            const toggle = document.querySelector('.theme-toggle');
             const dropdown = document.getElementById('themeDropdown');
-            
-            // Don't close if clicking on theme toggle button or dropdown
-            if (themeToggle && dropdown && 
-                !themeToggle.contains(e.target) && 
+            if (toggle && dropdown &&
+                !toggle.contains(e.target) &&
                 !dropdown.contains(e.target)) {
                 this.hideDropdown();
             }
         });
 
-        // Keyboard shortcuts
-        document.addEventListener('keydown', (e) => this.handleKeydown(e));
-
-        // Screen wake animation (excluding theme controls)
-        document.addEventListener('click', (e) => this.handleScreenWake(e));
-
-        // Visibility change (for battery optimization)
-        document.addEventListener('visibilitychange', () => this.handleVisibilityChange());
+        document.addEventListener('keydown', this._onKeydown);
+        document.addEventListener('click', this._onScreenWake);
+        document.addEventListener('visibilitychange', this._onVisibilityChange);
     }
 
     /**
-     * Start the clock and update every second
+     * Start the clock, aligned to the next second boundary so the
+     * displayed minute never lags behind wall-clock time.
      */
     startClock() {
-        this.updateClock(); // Initial update
-        this.clockUpdateInterval = setInterval(() => this.updateClock(), 1000);
+        this.stopClock();
+        this.updateClock();
+        this._scheduleTick();
     }
 
-    /**
-     * Stop the clock updates
-     */
+    _scheduleTick() {
+        const delay = 1000 - (Date.now() % 1000);
+        this.clockUpdateTimeout = setTimeout(() => {
+            this.updateClock();
+            this._scheduleTick();
+        }, delay);
+    }
+
     stopClock() {
-        if (this.clockUpdateInterval) {
-            clearInterval(this.clockUpdateInterval);
-            this.clockUpdateInterval = null;
+        if (this.clockUpdateTimeout) {
+            clearTimeout(this.clockUpdateTimeout);
+            this.clockUpdateTimeout = null;
         }
     }
 
-    /**
-     * Update the clock display
-     */
     updateClock() {
         const now = new Date();
         const timeString = this.formatTime(now);
         const dateString = this.formatDate(now);
-
         this.updateTimeDisplay(timeString);
         this.updateDateDisplay(dateString);
+        this._announceTime(timeString);
     }
 
-    /**
-     * Format time to 12-hour format
-     * @param {Date} date - Date object to format
-     * @returns {Object} Formatted time object
-     */
+    // Announce to screen readers at most once per minute, not every second.
+    _announceTime(timeObj) {
+        const key = `${timeObj.hours}:${timeObj.minutes} ${timeObj.ampm}`;
+        if (key === this._lastAnnouncedMinute) return;
+        this._lastAnnouncedMinute = key;
+        const sr = document.getElementById('srTime');
+        if (sr) sr.textContent = `Current time ${timeObj.hours}:${timeObj.minutes} ${timeObj.ampm}`;
+        const clock = document.getElementById('clock');
+        if (clock) clock.setAttribute('aria-label', `Current time ${key}`);
+    }
+
     formatTime(date) {
-        let hours = date.getHours();
-        const minutes = date.getMinutes();
-        
-        // Convert to 12-hour format
-        const ampm = hours >= 12 ? 'PM' : 'AM';
-        hours = hours % 12;
-        hours = hours ? hours : 12; // 0 should be 12
-        
-        return {
-            hours: String(hours).padStart(2, '0'),
-            minutes: String(minutes).padStart(2, '0'),
-            ampm: ampm
-        };
+        return formatTime(date);
     }
 
-    /**
-     * Format date for display
-     * @param {Date} date - Date object to format
-     * @returns {string} Formatted date string
-     */
     formatDate(date) {
-        const options = { 
-            weekday: 'long', 
-            year: 'numeric', 
-            month: 'long', 
-            day: 'numeric' 
+        const options = {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
         };
-        return date.toLocaleDateString('en-US', options);
+        return date.toLocaleDateString(undefined, options); // user's locale
     }
 
-    /**
-     * Update the time display elements
-     * @param {Object} timeObj - Time object with hours and minutes
-     */
     updateTimeDisplay(timeObj) {
         const timeParts = document.querySelectorAll('.time-part');
         if (timeParts.length >= 2) {
             timeParts[0].textContent = timeObj.hours;
             timeParts[1].textContent = timeObj.minutes;
         }
+        const ampmEl = document.querySelector('.ampm, #ampm');
+        if (ampmEl) ampmEl.textContent = timeObj.ampm;
     }
 
-    /**
-     * Update the date display element
-     * @param {string} dateString - Formatted date string
-     */
     updateDateDisplay(dateString) {
         const dateElement = document.querySelector('.current-date');
-        if (dateElement) {
-            dateElement.textContent = dateString;
-        }
+        if (dateElement) dateElement.textContent = dateString;
     }
 
-    /**
-     * Set a specific theme
-     * @param {string} themeName - Name of the theme to set
-     */
     setTheme(themeName) {
-        if (!this.themes.includes(themeName)) {
+        if (!isValidTheme(themeName)) {
             console.warn(`Theme "${themeName}" not found`);
             return;
         }
 
-        // Remove all theme classes
-        document.body.className = '';
-        
-        // Add new theme class if not default
+        // Remove only theme classes — never wipe unrelated body classes.
+        document.body.classList.remove(
+            ...this.themes.map(t => `theme-${t}`)
+        );
         if (themeName !== 'default') {
             document.body.classList.add(`theme-${themeName}`);
         }
-        
-        // Update active indicator
+
+        loadThemeFont(themeName);
         this.updateThemeIndicator(themeName);
         this.updateDropdownIndicator(themeName);
-        
-        // Update current theme index
         this.currentThemeIndex = this.themes.indexOf(themeName);
-        
-        // Save theme to storage
-        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
-            chrome.storage.sync.set({ theme: themeName });
-        } else {
-            localStorage.setItem('theme', themeName);
-        }
-        // Highlight active theme dot
-        document.querySelectorAll('.theme-dot').forEach(dot => {
-            dot.classList.toggle('active', dot.dataset.theme === theme);
-        });
+        this.saveTheme(themeName);
+        this.dispatchThemeChangeEvent(themeName);
     }
 
-    /**
-     * Toggle dropdown menu visibility
-     */
     toggleDropdown() {
         const dropdown = document.getElementById('themeDropdown');
         const button = document.querySelector('.theme-toggle');
-        
         if (dropdown && button) {
-            const isOpen = dropdown.classList.contains('show');
-            
-            if (isOpen) {
-                this.hideDropdown();
-            } else {
-                this.showDropdown();
-            }
+            if (dropdown.classList.contains('show')) this.hideDropdown();
+            else this.showDropdown();
         }
     }
 
-    /**
-     * Show dropdown menu
-     */
     showDropdown() {
         const dropdown = document.getElementById('themeDropdown');
         const button = document.querySelector('.theme-toggle');
-        
         if (dropdown && button) {
             dropdown.classList.add('show');
             button.classList.add('active');
-            
-            // Update dropdown active state
+            button.setAttribute('aria-expanded', 'true');
             this.updateDropdownIndicator(this.getCurrentTheme());
         }
     }
 
-    /**
-     * Hide dropdown menu
-     */
     hideDropdown() {
         const dropdown = document.getElementById('themeDropdown');
         const button = document.querySelector('.theme-toggle');
-        
         if (dropdown && button) {
             dropdown.classList.remove('show');
             button.classList.remove('active');
+            button.setAttribute('aria-expanded', 'false');
         }
     }
 
-    /**
-     * Update dropdown active indicator
-     * @param {string} activeTheme - Currently active theme name
-     */
     updateDropdownIndicator(activeTheme) {
         document.querySelectorAll('.theme-dropdown-item').forEach(item => {
-            item.classList.remove('active');
-            if (item.dataset.theme === activeTheme) {
-                item.classList.add('active');
-            }
+            item.classList.toggle('active', item.dataset.theme === activeTheme);
         });
     }
 
-    /**
-     * Cycle to the next theme
-     */
     cycleTheme() {
-        this.currentThemeIndex = (this.currentThemeIndex + 1) % this.themes.length;
+        this.currentThemeIndex =
+            (this.currentThemeIndex + 1) % this.themes.length;
         this.setTheme(this.themes[this.currentThemeIndex]);
     }
 
-    /**
-     * Update the theme indicator dots and current theme display
-     * @param {string} activeTheme - Currently active theme name
-     */
     updateThemeIndicator(activeTheme) {
-        // Update theme dots
         document.querySelectorAll('.theme-dot').forEach(dot => {
-            dot.classList.remove('active');
+            dot.classList.toggle('active', dot.dataset.theme === activeTheme);
         });
-        
-        const activeDot = document.querySelector(`.theme-dot.${activeTheme}`);
-        if (activeDot) {
-            activeDot.classList.add('active');
-        }
-        
-        // Update current theme display
+
         const currentThemeDot = document.getElementById('currentThemeDot');
         const currentThemeName = document.getElementById('currentThemeName');
-        
         if (currentThemeDot) {
-            // Remove all theme classes
             currentThemeDot.classList.remove(...this.themes);
-            // Add the current theme class
             currentThemeDot.classList.add(activeTheme);
         }
-        
         if (currentThemeName) {
             currentThemeName.textContent = this.getThemeDisplayName(activeTheme);
         }
     }
 
-    /**
-     * Save theme to localStorage
-     * @param {string} themeName - Theme name to save
-     */
     saveTheme(themeName) {
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
+            chrome.storage.sync.set({ theme: themeName });
+            return;
+        }
         try {
-            localStorage.setItem('appleStandbyClockTheme', themeName);
+            localStorage.setItem(STORAGE_KEY, themeName);
         } catch (error) {
             console.warn('Failed to save theme to localStorage:', error);
         }
     }
 
-    /**
-     * Load saved theme from localStorage
-     */
     loadSavedTheme() {
         if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
             chrome.storage.sync.get(['theme'], (result) => {
-                const theme = result.theme || 'default';
-                this.setTheme(theme);
+                this.setTheme(isValidTheme(result.theme) ? result.theme : 'default');
             });
-        } else {
-            const theme = localStorage.getItem('theme') || 'default';
-            this.setTheme(theme);
+            return;
         }
+        let theme = 'default';
+        try {
+            theme = localStorage.getItem(STORAGE_KEY) ||
+                localStorage.getItem(LEGACY_STORAGE_KEY) || 'default';
+        } catch (error) {
+            console.warn('Failed to load theme from localStorage:', error);
+        }
+        this.setTheme(isValidTheme(theme) ? theme : 'default');
     }
 
-    /**
-     * Handle keyboard shortcuts
-     * @param {KeyboardEvent} event - Keyboard event
-     */
     handleKeydown(event) {
+        // Don't hijack keys when the user is interacting with a control:
+        // Space/Enter on a focused button must activate that button.
+        const target = event.target;
+        const interactive = target && target.closest &&
+            target.closest('button, input, textarea, select, [contenteditable], .theme-dot, .theme-dropdown-item');
+        if (interactive && event.code !== 'Escape') return;
+        if (event.ctrlKey || event.metaKey || event.altKey) {
+            if (event.code === 'KeyT' && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                this.toggleDropdown();
+            }
+            return;
+        }
+
         switch (event.code) {
             case 'Space':
                 event.preventDefault();
                 this.cycleTheme();
                 this.hideDropdown();
                 break;
-                
             case 'Escape':
                 this.setTheme('default');
                 this.hideDropdown();
                 break;
-
             case 'ArrowLeft':
                 event.preventDefault();
                 this.navigateTheme(-1);
                 this.hideDropdown();
                 break;
-                
             case 'ArrowRight':
                 event.preventDefault();
                 this.navigateTheme(1);
                 this.hideDropdown();
                 break;
-
-            case 'KeyT':
-                if (event.ctrlKey || event.metaKey) {
-                    event.preventDefault();
-                    this.toggleDropdown();
-                }
-                break;
-                
             default:
-                // Handle number keys (1-9, 0 for 10th theme, etc.)
                 if (event.code.startsWith('Digit')) {
-                    const digit = parseInt(event.code.replace('Digit', ''));
-                    const themeIndex = digit === 0 ? 9 : digit - 1; // 0 key maps to 10th theme
+                    const digit = parseInt(event.code.replace('Digit', ''), 10);
+                    const themeIndex = digit === 0 ? 9 : digit - 1;
                     if (themeIndex >= 0 && themeIndex < this.themes.length) {
                         event.preventDefault();
                         this.setTheme(this.themes[themeIndex]);
@@ -406,65 +370,45 @@ class AppleStandbyClock {
         }
     }
 
-    /**
-     * Handle screen wake animation
-     * @param {Event} event - Click event
-     */
     handleScreenWake(event) {
-        // Skip animation if clicking on theme controls
-        if (event.target.closest('.theme-toggle') || 
+        if (event.target.closest('.theme-toggle') ||
             event.target.closest('.theme-indicator') ||
             event.target.closest('.theme-dropdown')) {
             return;
         }
-
-        // Trigger subtle wake animation
         document.body.style.animation = 'none';
         setTimeout(() => {
             document.body.style.animation = '';
         }, 100);
     }
 
-    /**
-     * Handle visibility change for battery optimization
-     */
     handleVisibilityChange() {
-        if (document.hidden) {
-            this.stopClock();
-        } else {
-            this.startClock();
-        }
+        if (document.hidden) this.stopClock();
+        else this.startClock();
     }
 
-    /**
-     * Setup accessibility features
-     */
     setupAccessibility() {
-        // Add ARIA labels
         const clock = document.getElementById('clock');
         if (clock) {
             clock.setAttribute('role', 'timer');
-            clock.setAttribute('aria-live', 'polite');
-            clock.setAttribute('aria-label', 'Current time');
+            // Ticking digits must NOT be a live region (announces every
+            // second). #srTime is the polite live region, updated per minute.
+            clock.setAttribute('aria-live', 'off');
         }
-
         const themeToggle = document.querySelector('.theme-toggle');
         if (themeToggle) {
             themeToggle.setAttribute('aria-label', 'Cycle through color themes');
         }
-
-        // Add tooltips to theme dots
         document.querySelectorAll('.theme-dot').forEach(dot => {
-            const theme = Array.from(dot.classList).find(cls => 
-                cls !== 'theme-dot' && cls !== 'active'
-            );
+            const theme = dot.dataset.theme ||
+                Array.from(dot.classList).find(cls =>
+                    cls !== 'theme-dot' && cls !== 'active'
+                );
             if (theme) {
                 const themeName = this.getThemeDisplayName(theme);
                 dot.setAttribute('aria-label', `Switch to ${themeName} theme`);
                 dot.setAttribute('role', 'button');
                 dot.setAttribute('tabindex', '0');
-                
-                // Add keyboard support for theme dots
                 dot.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
@@ -475,110 +419,72 @@ class AppleStandbyClock {
         });
     }
 
-    /**
-     * Navigate to next/previous theme using arrow buttons
-     * @param {number} direction - 1 for next, -1 for previous
-     */
     navigateTheme(direction) {
-        const currentIndex = this.currentThemeIndex;
-        let newIndex = currentIndex + direction;
-        
-        // Wrap around if at beginning or end
-        if (newIndex >= this.themes.length) {
-            newIndex = 0;
-        } else if (newIndex < 0) {
-            newIndex = this.themes.length - 1;
-        }
-        
-        const newTheme = this.themes[newIndex];
-        this.setTheme(newTheme);
+        this.currentThemeIndex = nextThemeIndex(
+            this.currentThemeIndex, direction, this.themes.length
+        );
+        this.setTheme(this.themes[this.currentThemeIndex]);
     }
 
-    /**
-     * Get theme display name
-     * @param {string} themeName - Theme name
-     * @returns {string} - Display name for the theme
-     */
     getThemeDisplayName(themeName) {
-        const themeNames = {
-            'default': 'Classic Black',
-            'dark-blue': 'Dark Blue',
-            'purple': 'Purple',
-            'green': 'Green',
-            'red': 'Red',
-            'orange': 'Orange',
-            'pink': 'Pink',
-            'midnight': 'Midnight',
-            'aqua': 'Aqua',
-            'sunset': 'Sunset',
-            'forest': 'Forest',
-            'ocean': 'Ocean',
-            'neon': 'Neon',
-            'retro': 'Retro',
-            'cyber': 'Cyber',
-            'minimal': 'Minimal',
-            'vintage': 'Vintage',
-            'aurora': 'Aurora'
-        };
-        return themeNames[themeName] || themeName;
+        return THEME_DISPLAY_NAMES[themeName] || themeName;
     }
 
-    /**
-     * Dispatch custom theme change event
-     * @param {string} themeName - New theme name
-     */
     dispatchThemeChangeEvent(themeName) {
-        const event = new CustomEvent('themechange', {
-            detail: { 
+        document.dispatchEvent(new CustomEvent('themechange', {
+            detail: {
                 theme: themeName,
                 displayName: this.getThemeDisplayName(themeName)
             }
-        });
-        document.dispatchEvent(event);
+        }));
     }
 
-    /**
-     * Get current theme
-     * @returns {string} Current theme name
-     */
     getCurrentTheme() {
         return this.themes[this.currentThemeIndex];
     }
 
-    /**
-     * Destroy the clock instance (cleanup)
-     */
     destroy() {
         this.stopClock();
-        
-        // Remove event listeners
-        document.removeEventListener('keydown', this.handleKeydown);
-        document.removeEventListener('click', this.handleScreenWake);
-        document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+        document.removeEventListener('keydown', this._onKeydown);
+        document.removeEventListener('click', this._onScreenWake);
+        document.removeEventListener('visibilitychange', this._onVisibilityChange);
     }
 }
 
-// Initialize the clock when DOM is loaded
-
-// Initialize the clock when DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-    // Create global instance
-    window.appleStandbyClock = new AppleStandbyClock();
-    
-    // Legacy function support for HTML onclick handlers
-    window.setTheme = (themeName) => window.appleStandbyClock.setTheme(themeName);
-    window.cycleTheme = () => window.appleStandbyClock.cycleTheme();
-});
-
-// Service Worker registration for PWA capabilities
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
-            .then(registration => {
-                console.log('SW registered: ', registration);
-            })
-            .catch(registrationError => {
-                console.log('SW registration failed: ', registrationError);
-            });
+// Initialize when DOM is loaded (browser only; guarded for Node tests).
+if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', () => {
+        window.appleStandbyClock = new AppleStandbyClock();
+        window.setTheme = (themeName) => window.appleStandbyClock.setTheme(themeName);
+        window.cycleTheme = () => window.appleStandbyClock.cycleTheme();
     });
+
+    // Service Worker registration for PWA capabilities.
+    // Only over http(s) — file:// and extension pages can't register one.
+    if ('serviceWorker' in navigator &&
+        (location.protocol === 'http:' || location.protocol === 'https:')) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js')
+                .then(registration => {
+                    console.log('SW registered: ', registration);
+                })
+                .catch(registrationError => {
+                    console.log('SW registration failed: ', registrationError);
+                });
+        });
+    }
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+        AppleStandbyClock,
+        THEMES,
+        THEME_DISPLAY_NAMES,
+        STORAGE_KEY,
+        isValidTheme,
+        formatTime,
+        nextThemeIndex,
+        THEME_FONTS,
+        loadThemeFont
+    };
 }
