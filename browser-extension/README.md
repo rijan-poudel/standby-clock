@@ -42,7 +42,7 @@ If you have the `.crx` file:
 ### Keyboard Shortcuts
 - Popup theme options: `Tab` to focus, `Enter`/`Space` to select
 - Detached window: `Space` cycles themes, `Escape` closes the window
-- (Arrow keys / number keys / Ctrl+T are web-app shortcuts — see `web-app/README.md`)
+- (Arrow keys / number keys are web-app shortcuts — see `web-app/README.md`)
 
 ### Detached Window
 - **Floating clock** - A separate window that can be covered by other windows
@@ -165,3 +165,28 @@ Icons are included (`icons/icon-16.png`, `icon-32.png`, `icon-48.png`, `icon-128
 ## License
 
 This extension is part of the Apple Standby Clock project.
+
+## Standby on every new tab
+
+This extension replaces Chrome's New Tab page with a minimal, full-screen
+StandBy-inspired clock. Use the **Color** selector, **Stack/Wide** and **12H/24H** buttons at
+the bottom to personalize it. Your theme is shared with the extension popup;
+the time format and layout are saved across new tabs. The clock uses your device's local
+time and time zone, and works offline. The separate web app does not sync
+preferences with the extension.
+
+### Download and install the unpacked extension
+
+1. Download the extension ZIP from a project release, or build it locally from
+   the repository root with `./scripts/package-extension.sh`. The result is
+   `dist/standby-clock-extension.zip`.
+2. **Extract the ZIP** to a folder and keep that folder on your computer.
+3. Open `chrome://extensions`, turn on **Developer mode**, and choose
+   **Load unpacked**. Select the extracted folder containing `manifest.json`.
+4. Open a new tab. If Chrome asks whether to keep the new tab page, confirm.
+
+Chrome does not install this unsigned ZIP by dragging it into the browser. It
+is not a Chrome Web Store installation. Chrome allows only one extension to
+control New Tab at a time; disable a conflicting extension if necessary. To
+restore Chrome's standard New Tab page, disable or remove this extension in
+`chrome://extensions`.

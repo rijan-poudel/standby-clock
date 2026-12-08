@@ -31,38 +31,12 @@ const nextThemeIndex = SHARED_THEMES.nextThemeIndex;
 const STORAGE_KEY = 'theme';
 const LEGACY_STORAGE_KEY = 'appleStandbyClockTheme';
 
-// Web fonts are loaded lazily per theme (see loadThemeFont) instead of
-// one render-blocking stylesheet with every family. Each entry is the
-// Google Fonts family spec for that theme; 'default'/'minimal' use
-// system fonts and need no download.
-const THEME_FONTS = {
-    'midnight': 'JetBrains+Mono:wght@400;700',
-    'aqua': 'Space+Mono:wght@400;700',
-    'sunset': 'Poppins:wght@400;600',
-    'forest': 'Inter:wght@400;500',
-    'ocean': 'Roboto+Mono:wght@400;500',
-    'neon': 'Orbitron:wght@400;700',
-    'retro': 'Press+Start+2P',
-    'cyber': 'Rajdhani:wght@400;600',
-    'vintage': 'Courier+Prime:wght@400;700',
-    'aurora': 'Nunito:wght@400;600'
-};
-const _loadedFonts = new Set();
-function loadThemeFont(themeName) {
-    const spec = THEME_FONTS[themeName];
-    if (!spec || _loadedFonts.has(spec) || typeof document === 'undefined') return;
-    _loadedFonts.add(spec);
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = `https://fonts.googleapis.com/css2?family=${spec}&display=swap`;
-    document.head.appendChild(link);
-}
-
 class AppleStandbyClock {
     constructor() {
         this.themes = THEMES;
         this.currentThemeIndex = 0;
         this.clockUpdateTimeout = null;
+        try { this.hour24 = localStorage.getItem('standbyHour24') === 'true'; } catch (_) { this.hour24 = false; }
         this._lastAnnouncedMinute = null;
 
         // Bound handlers so destroy() can actually remove them.
@@ -75,6 +49,7 @@ class AppleStandbyClock {
 
     init() {
         this.setupEventListeners();
+        this.setupControls();
         this.startClock();
         this.loadSavedTheme();
         this.setupAccessibility();
@@ -138,6 +113,72 @@ class AppleStandbyClock {
         document.addEventListener('visibilitychange', this._onVisibilityChange);
     }
 
+    setupControls() {
+        const select = document.getElementById('themeSelect');
+        if (select) {
+            this.themes.forEach(theme => {
+                const option = document.createElement('option');
+                option.value = theme;
+                option.textContent = this.getThemeDisplayName(theme);
+                select.appendChild(option);
+            });
+            select.addEventListener('change', () => this.setTheme(select.value));
+        }
+        const layout = document.getElementById('layoutButton');
+        if (layout) {
+            let stacked = false;
+            try { stacked = localStorage.getItem('standbyLayout') === 'stacked'; } catch (_) { /* storage may be unavailable */ }
+            const updateLayout = () => {
+                document.body.classList.toggle('layout-stacked', stacked);
+                layout.textContent = stacked ? 'WIDE' : 'STACK';
+                layout.setAttribute('aria-pressed', String(stacked));
+                layout.setAttribute('aria-label', `Switch to ${stacked ? 'wide' : 'stacked'} clock`);
+            };
+            updateLayout();
+            layout.addEventListener('click', () => {
+                stacked = !stacked;
+                try { localStorage.setItem('standbyLayout', stacked ? 'stacked' : 'wide'); } catch (_) { /* storage may be unavailable */ }
+                updateLayout();
+            });
+        }
+        const format = document.getElementById('formatButton');
+        const updateFormat = () => {
+            if (!format) return;
+            format.textContent = this.hour24 ? '24H' : '12H';
+            format.setAttribute('aria-pressed', String(this.hour24));
+            format.setAttribute('aria-label', `Switch to ${this.hour24 ? '12' : '24'}-hour time`);
+        };
+        updateFormat();
+        if (format) format.addEventListener('click', () => {
+            this.hour24 = !this.hour24;
+            try { localStorage.setItem('standbyHour24', String(this.hour24)); } catch (_) { /* storage may be unavailable */ }
+            updateFormat();
+            this._lastAnnouncedMinute = null;
+            this.updateClock();
+        });
+        const fullscreen = document.getElementById('fullscreenButton');
+        if (fullscreen) {
+            if (!document.fullscreenEnabled) fullscreen.hidden = true;
+            else {
+                fullscreen.addEventListener('click', async () => {
+                    try {
+                        if (document.fullscreenElement) await document.exitFullscreen();
+                        else await document.documentElement.requestFullscreen();
+                    } catch (error) { console.warn('Fullscreen unavailable:', error); }
+                });
+                document.addEventListener('fullscreenchange', () => {
+                    const active = !!document.fullscreenElement;
+                    fullscreen.textContent = active ? 'EXIT' : 'FULLSCREEN';
+                    fullscreen.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+                });
+            }
+        }
+        try {
+            const zone = document.getElementById('timezone');
+            if (zone) zone.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ').toUpperCase();
+        } catch (_) { /* retain LOCAL */ }
+    }
+
     /**
      * Start the clock, aligned to the next second boundary so the
      * displayed minute never lags behind wall-clock time.
@@ -165,6 +206,10 @@ class AppleStandbyClock {
 
     updateClock() {
         const now = new Date();
+        const seconds = document.getElementById('seconds');
+        const progress = document.getElementById('secondsProgress');
+        if (seconds) seconds.textContent = String(now.getSeconds()).padStart(2, '0');
+        if (progress) progress.value = now.getSeconds();
         const timeString = this.formatTime(now);
         const dateString = this.formatDate(now);
         this.updateTimeDisplay(timeString);
@@ -172,7 +217,7 @@ class AppleStandbyClock {
         this._announceTime(timeString);
     }
 
-    // Announce to screen readers at most once per minute, not every second.
+    // Keep an accessible time label current without interrupting the user.
     _announceTime(timeObj) {
         const key = `${timeObj.hours}:${timeObj.minutes} ${timeObj.ampm}`;
         if (key === this._lastAnnouncedMinute) return;
@@ -184,7 +229,9 @@ class AppleStandbyClock {
     }
 
     formatTime(date) {
-        return formatTime(date);
+        const time = formatTime(date);
+        if (this.hour24) { time.hours = String(date.getHours()).padStart(2, '0'); time.ampm = ''; }
+        return time;
     }
 
     formatDate(date) {
@@ -203,7 +250,7 @@ class AppleStandbyClock {
             timeParts[0].textContent = timeObj.hours;
             timeParts[1].textContent = timeObj.minutes;
         }
-        const ampmEl = document.querySelector('.ampm, #ampm');
+        const ampmEl = document.getElementById('ampm');
         if (ampmEl) ampmEl.textContent = timeObj.ampm;
     }
 
@@ -226,7 +273,8 @@ class AppleStandbyClock {
             document.body.classList.add(`theme-${themeName}`);
         }
 
-        loadThemeFont(themeName);
+        const select = document.getElementById('themeSelect');
+        if (select) select.value = themeName;
         this.updateThemeIndicator(themeName);
         this.updateDropdownIndicator(themeName);
         this.currentThemeIndex = this.themes.indexOf(themeName);
@@ -329,10 +377,6 @@ class AppleStandbyClock {
             target.closest('button, input, textarea, select, [contenteditable], .theme-dot, .theme-dropdown-item');
         if (interactive && event.code !== 'Escape') return;
         if (event.ctrlKey || event.metaKey || event.altKey) {
-            if (event.code === 'KeyT' && (event.ctrlKey || event.metaKey)) {
-                event.preventDefault();
-                this.toggleDropdown();
-            }
             return;
         }
 
@@ -343,7 +387,6 @@ class AppleStandbyClock {
                 this.hideDropdown();
                 break;
             case 'Escape':
-                this.setTheme('default');
                 this.hideDropdown();
                 break;
             case 'ArrowLeft':
@@ -392,7 +435,7 @@ class AppleStandbyClock {
         if (clock) {
             clock.setAttribute('role', 'timer');
             // Ticking digits must NOT be a live region (announces every
-            // second). #srTime is the polite live region, updated per minute.
+            // second). The accessible time text is updated without live announcements.
             clock.setAttribute('aria-live', 'off');
         }
         const themeToggle = document.querySelector('.theme-toggle');
@@ -483,8 +526,6 @@ if (typeof module !== 'undefined' && module.exports) {
         STORAGE_KEY,
         isValidTheme,
         formatTime,
-        nextThemeIndex,
-        THEME_FONTS,
-        loadThemeFont
+        nextThemeIndex
     };
 }

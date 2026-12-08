@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080a09">
+    <title>Standby — New Tab</title>
+    <link rel="stylesheet" href="css/themes.css">
+    <link rel="stylesheet" href="css/newtab.css">
+    <script defer src="js/themes.js"></script>
+    <script defer src="js/newtab.js"></script>
+</head>
+<body>
+    <div class="page">
+        <header class="topbar">
+            <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>standby</span></div>
+            <span class="top-label">YOUR MOMENT OF CALM</span>
+        </header>
+
+        <main class="stage">
+            <section class="clock-card" aria-label="Current time and date">
+                <div class="card-top"><span class="local-label"><span class="live-dot" aria-hidden="true"></span> LOCAL TIME</span><span id="timezone">LOCAL</span></div>
+                <div class="clock-content">
+                    <div class="time" aria-hidden="true"><span id="hours">--</span><span class="colon">:</span><span id="minutes">--</span><span class="period" id="period"></span></div>
+                    <p class="accessible-time" id="accessibleTime"></p>
+                    <div class="date-row"><span class="date-line" aria-hidden="true"></span><span id="date">&nbsp;</span></div>
+                </div>
+                <div class="seconds-meter" aria-hidden="true"><span>SECONDS</span><progress id="secondsProgress" max="60" value="0"></progress><span id="seconds">00</span></div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <span class="footer-note">A LITTLE SPACE TO PAUSE</span>
+            <div class="controls">
+                <label for="themeSelect">COLOR</label>
+                <select id="themeSelect" aria-label="Clock color theme"></select>
+                <span class="control-divider" aria-hidden="true"></span>
+                <button id="layoutButton" type="button" aria-label="Switch to stacked clock" aria-pressed="false">STACK</button>
+                <button id="formatButton" type="button" aria-label="Switch to 24-hour time" aria-pressed="false">12H</button>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

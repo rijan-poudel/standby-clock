@@ -5,12 +5,12 @@ A beautiful, responsive clock application inspired by Apple's standby mode with 
 ## ✨ Features
 
 - **18 Beautiful Themes** - Classic, Dark Blue, Purple, Green, Red, Orange, Pink, Midnight, Aqua, Sunset, Forest, Ocean, Neon, Retro, Cyber, Minimal, Vintage, and Aurora
-- **Unique Typography** - Each theme has carefully selected fonts for different aesthetics
+- **Quiet design** - Large, legible clock with subtle motion and locally bundled Manrope
 - **Responsive Design** - Works perfectly on desktop, tablet, and mobile devices
 - **PWA Support** - Install as a progressive web app for native-like experience
 - **Keyboard Navigation** - Full keyboard control with arrow keys and shortcuts
 - **Enhanced Accessibility** - ARIA labels, screen reader support, and motor accessibility
-- **Modern UI** - Glassmorphic design with smooth animations and transitions
+- **Personal controls** - Choose a color, 12/24-hour time, and fullscreen mode; reduced-motion preferences are respected
 
 ## 🚀 Quick Start
 
@@ -53,30 +53,20 @@ Visit the live demo: https://rijankanxo.github.io/standby-clock/
 - **Vintage** - Classic golden elegance
 - **Aurora** - Mystical purple gradients
 
-### Navigation Methods
-- **Theme Dropdown** - Click the 🎨 button
-- **Theme Dots** - Click colored dots at bottom
-- **Arrow Navigation** - Use ← → buttons for easy switching
-- **Keyboard Shortcuts**:
-  - `Left/Right Arrow` - Previous/Next theme
-  - `Space` - Cycle through themes
-  - `Escape` - Reset to default theme
-  - `1-9, 0` - Jump to specific themes
-  - `Ctrl/Cmd + T` - Open theme dropdown
+### Controls and shortcuts
+- Choose a color using the **Color** selector. Your choice is saved locally.
+- Switch between **12H** and **24H**, or use **Stack** for a vertical clock. Your choices are saved locally.
+- Use **Fullscreen** where supported; Escape exits fullscreen.
+- With no control focused, use left/right arrows or Space to cycle themes, or keys 1–9 and 0 for the first ten themes.
 
-## 📱 Responsive Breakpoints
-
-- **Desktop (1024px+)** - Full theme dots display
-- **Tablet (768px-1023px)** - Arrow navigation only
-- **Mobile (480px-767px)** - Compact controls
-- **Small Mobile (320px-479px)** - Ultra-compact UI
+The layout adapts to desktop and mobile screens. The extension and website store preferences separately.
 
 ## 🛠️ Technical Details
 
 - **Framework** - Vanilla JavaScript (no dependencies)
 - **CSS** - Modern CSS3 with custom properties
-- **Fonts** - Google Fonts integration
-- **Storage** - localStorage for theme persistence
+- **Fonts** - Locally bundled Manrope (SIL Open Font License), with system font fallback
+- **Storage** - localStorage for theme and time format persistence
 - **PWA** - Service Worker for offline support
 - **Performance** - Optimized animations and efficient rendering
 
@@ -128,11 +118,7 @@ web-app/
 1. Add the theme id to `shared/themes.js` (`THEMES`, `THEME_DISPLAY_NAMES`, `BADGE_COLORS`)
 2. Run `node scripts/sync-themes.js` to regenerate `js/themes.js` + `browser-extension/js/themes.js`
 3. Add theme variables in `css/styles.css` (+ extension `css/themes.css`)
-4. Add theme preview in both dropdown and dot selectors in `index.html`
-5. Add the theme font to `THEME_FONTS` in `js/app.js` (or use system fonts)
-
-### Custom Fonts
-Fonts load lazily per theme: add the family to `THEME_FONTS` in `js/app.js` (Google Fonts `family=` spec, trimmed weights) and reference it in the theme's `font-family` in `css/styles.css`. Do not add a render-blocking all-families stylesheet to `index.html`.
+4. Add corresponding extension popup options and theme styles as needed
 
 ## 📄 License
 
