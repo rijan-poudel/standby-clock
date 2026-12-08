@@ -7,10 +7,10 @@ A Chrome browser extension that brings Apple's standby clock aesthetic to your b
 - **Compact Popup** - Beautiful mini clock in browser toolbar
 - **Dynamic Height** - Popup expands only when needed (320px → 420px)
 - **18 Themes** - Same beautiful themes as the web app
-- **Detached Window** - Floating always-on-top clock window
-- **Toolbar Badge** - Live time display in extension icon
+- **Detached Window** - Floating clock window (Chrome extensions cannot do true always-on-top; the window opens focused in the top-right corner)
+- **Toolbar Badge** - Time display in extension icon (1-minute granularity via `chrome.alarms`)
 - **Smooth Animations** - Glassmorphic UI with elegant transitions
-- **Keyboard Navigation** - Full keyboard support with arrow keys
+- **Keyboard Navigation** - Theme options are focusable (Tab + Enter/Space); detached window supports Space/Escape
 
 ## 🚀 Installation
 
@@ -36,17 +36,16 @@ If you have the `.crx` file:
 - **Click extension icon** - Opens compact popup with mini clock
 - **Theme button (🎨)** - Expands popup to show theme selector
 - **Detached button (📱)** - Opens floating window
-- **Fullsize button (🖥️)** - Opens full web application
+- **Fullsize button (🖥️)** - Opens the clock in a full browser tab (detached page)
 - **Toolbar toggle** - Enable/disable time in extension badge
 
 ### Keyboard Shortcuts
-- `Left/Right Arrow` - Previous/Next theme in popup
-- `Space` - Cycle through themes
-- `Escape` - Reset to default theme
-- `1-9, 0` - Jump to specific themes
+- Popup theme options: `Tab` to focus, `Enter`/`Space` to select
+- Detached window: `Space` cycles themes, `Escape` closes the window
+- (Arrow keys / number keys / Ctrl+T are web-app shortcuts — see `web-app/README.md`)
 
 ### Detached Window
-- **Floating clock** - Always visible on screen
+- **Floating clock** - A separate window that can be covered by other windows
 - **Auto-positioning** - Opens in top-right corner
 - **Theme sync** - Matches your selected theme
 - **Compact size** - 380x280px, perfect for corner placement
@@ -62,7 +61,7 @@ Themes sync across:
 - Popup interface
 - Detached window
 - Toolbar badge color
-- Full web application (if opened)
+- Full-size extension tab (the separate web app has its own preferences)
 
 ## 📱 Interface States
 
@@ -75,7 +74,6 @@ Themes sync across:
 - **Height**: 420px (smooth transition)
 - **Content**: All compact mode + theme grid
 - **Perfect for**: Choosing and previewing themes
-4. Look for the time badge next to the extension icon
 
 ### Detailed Installation & Troubleshooting:
 See **[INSTALLATION.md](INSTALLATION.md)** for complete step-by-step instructions and troubleshooting guide if the time badge doesn't appear.
@@ -94,9 +92,9 @@ See **[INSTALLATION.md](INSTALLATION.md)** for complete step-by-step instruction
 - Use the 🎨 button to cycle through themes
 - Click ✕ to close the window
 
-### Full Website
+### Full-size tab
 - Click the 🖥️ button in the popup
-- Opens the complete clock website in a new tab
+- Opens the clock in a full browser tab (the detached page at large size)
 
 ### Keyboard Shortcuts (in detached window)
 - **Spacebar**: Cycle through themes
@@ -105,15 +103,17 @@ See **[INSTALLATION.md](INSTALLATION.md)** for complete step-by-step instruction
 ## File Structure
 
 ```
-extension/
+browser-extension/
 ├── manifest.json          # Extension configuration
 ├── popup.html             # Mini clock popup
 ├── detached.html          # Floating window
 ├── background.js          # Extension background script
 ├── css/
+│   ├── themes.css        # Shared theme variables (popup + detached)
 │   ├── popup.css         # Popup styles
 │   └── detached.css      # Detached window styles
 ├── js/
+│   ├── themes.js         # Generated from shared/themes.js (do not edit)
 │   ├── popup.js          # Popup functionality
 │   └── detached.js       # Detached window functionality
 └── icons/
@@ -126,24 +126,20 @@ extension/
 ## Permissions
 
 The extension requires minimal permissions:
-- **activeTab**: To open the full website in a new tab
 - **storage**: To save your theme preferences
+- **alarms**: To refresh the toolbar badge every minute (MV3 workers sleep when idle)
+- **tabs**: To open the full-size clock tab
+- **system.display**: To position the detached window on the primary display
 
 ## Themes Available
 
-1. **Classic Black** - Traditional black background with white text
-2. **Dark Blue** - Deep blue with bright blue accents
-3. **Purple** - Dark purple with violet highlights
-4. **Green** - Dark green with bright green text
-5. **Red** - Dark red with coral accents
-6. **Orange** - Dark amber with orange highlights
-7. **Pink** - Dark magenta with hot pink text
+All 18 themes (canonical list in `shared/themes.js`): Classic Black, Dark Blue, Purple, Green, Red, Orange, Pink, Midnight, Aqua, Sunset, Forest, Ocean, Neon, Retro, Cyber, Minimal, Vintage, Aurora. Each theme also tints the toolbar badge.
 
 ## Development
 
 To modify the extension:
 
-1. Edit the relevant files in the `extension` folder
+1. Edit the relevant files in the `browser-extension` folder (themes: edit `shared/themes.js`, then run `node scripts/sync-themes.js`)
 2. Go to `chrome://extensions/`
 3. Click the refresh icon on the "Apple Standby Clock" extension
 4. Test your changes
@@ -160,18 +156,11 @@ To modify the extension:
 - Ensure the extension has proper permissions
 
 **Icons not showing:**
-- Add proper icon files to the `icons` folder
-- Update the manifest.json paths if needed
+- Icons ship in `icons/` (`icon-16/32/48/128.png`) and are wired in `manifest.json` — reload the extension after changing them
 
 ## Icon Requirements
 
-You'll need to add these icon files to the `icons` folder:
-- `icon-16.png` (16x16 pixels)
-- `icon-32.png` (32x32 pixels)  
-- `icon-48.png` (48x48 pixels)
-- `icon-128.png` (128x128 pixels)
-
-Create these as simple clock icons with transparent backgrounds.
+Icons are included (`icons/icon-16.png`, `icon-32.png`, `icon-48.png`, `icon-128.png`) and referenced by `manifest.json`. Replace them with branded artwork before Web Store submission; regenerate with `tools/icon-generator.html` if needed.
 
 ## License
 

@@ -58,7 +58,7 @@ npx http-server . -p 3000
 2. Go to Settings → Pages
 3. Source: "GitHub Actions"
 4. The workflow will automatically deploy from `web-app/` folder
-5. Your app will be live at: `https://yourusername.github.io/repository-name/`
+5. Your app will be live at: `https://rijankanxo.github.io/standby-clock/`
 
 ### Extension (Chrome Web Store)
 1. Create developer account at [Chrome Web Store Developer Console](https://chrome.google.com/webstore/devconsole/)
@@ -88,26 +88,14 @@ apple-standby-clock/
 │   ├── icons/             # Extension icons
 │   └── README.md          # Extension documentation
 │
-├── documentation/          # Project guides
-│   ├── DEPLOYMENT.md      # Deployment instructions
-│   ├── TESTING_INSTRUCTIONS.md
-│   └── FINAL_FIX_GUIDE.md
+├── shared/themes.js        # Canonical theme definitions (single source)
+├── scripts/sync-themes.js  # Syncs themes.js into both apps
+├── documentation/          # Project guides (+ archive/ of historical fix logs)
+│   ├── README.md           # Documentation index
+│   └── DEPLOYMENT.md       # Deployment instructions
 │
 └── README.md              # This file
 ```
-
-## 🚀 Deployment
-
-### Web Application
-- **Netlify**: Connect GitHub → Deploy automatically
-- **Vercel**: Import project → Deploy
-- **GitHub Pages**: Enable in settings
-- **Any static hosting**: Upload `web-app` folder contents
-
-### Browser Extension
-- **Chrome Web Store**: Package and submit for review
-- **Enterprise**: Distribute .crx file
-- **Development**: Load unpacked in Chrome
 
 ## 🤝 Contributing
 
@@ -126,4 +114,4 @@ This project is open source and available under the [MIT License](LICENSE).
 
 ⭐ **Star this repository if you find it useful!**
 
-Made with ❤️ by [Your Name]
+Made with ❤️ by Rijan

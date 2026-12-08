@@ -1,94 +1,67 @@
 # 🚀 Deployment Guide
 
-## Web Application Deployment
+## Web Application — GitHub Pages (primary, automated)
 
-### Option 1: Netlify (Recommended)
-1. Go to [netlify.com](https://netlify.com)
-2. Drag and drop your project folder to Netlify
-3. Your site will be live instantly!
+The repo ships `.github/workflows/static.yml`, which deploys `./web-app`
+to GitHub Pages on every push to `main`.
 
-### Option 2: Vercel
-1. Go to [vercel.com](https://vercel.com)
-2. Connect your GitHub repository
-3. Deploy automatically
+1. Push to `main`.
+2. Repo **Settings → Pages → Source: GitHub Actions** (one-time).
+3. Site is live at `https://rijankanxo.github.io/standby-clock/`.
 
-### Option 3: GitHub Pages
-1. Push your code to GitHub
-2. Go to repository Settings > Pages
-3. Select source branch (main/master)
-4. Your site will be available at `username.github.io/repository-name`
+Serve locally over HTTP (the service worker / PWA manifest do not work
+on `file://`):
 
-### Option 4: Firebase Hosting
 ```bash
-npm install -g firebase-tools
-firebase login
-firebase init hosting
-firebase deploy
+cd web-app
+npx http-server . -p 3000   # or: python3 -m http.server 3000
 ```
 
-## Browser Extension Deployment
+Other static hosts (Netlify/Vercel/Firebase) work too — upload the
+`web-app/` folder contents. There is no build step.
 
-### For Personal Use
-1. Open Chrome and go to `chrome://extensions/`
-2. Enable "Developer mode" (top right toggle)
-3. Click "Load unpacked"
-4. Select the `extension` folder
-5. The extension is now installed!
+## Browser Extension — Chrome Web Store (manual)
 
-### For Chrome Web Store
-1. Zip the `extension` folder
-2. Go to [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/)
-3. Pay one-time $5 developer fee
-4. Upload your zip file
-5. Fill out store listing information
-6. Submit for review
+1. Open `chrome://extensions/`, enable **Developer mode**, **Load unpacked**
+   → select `browser-extension/` for local testing.
+2. Package (exclude dev-only files):
+
+   ```bash
+   cd browser-extension
+   zip -r extension.zip . -x "*.pem" "*.crx"
+   ```
+
+3. Upload `extension.zip` at the
+   [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/)
+   ($5 one-time developer fee) and submit for review.
+
+## Versioning
+
+`deploy.sh` / `deploy.ps1` bump every version stamp together
+(`web-app/manifest.json`, `browser-extension/manifest.json`,
+`web-app/package.json`, and the service-worker cache name in
+`web-app/sw.js`), commit, tag, and push the current branch.
+The cache-name bump is what makes returning PWA users pick up new assets.
 
 ## Pre-Deployment Checklist
 
-- [ ] Test all 18 themes work correctly
-- [ ] Verify extension popup functions
-- [ ] Test detached window opens properly
-- [ ] Check badge display works
-- [ ] Ensure theme persistence works
-- [ ] Test responsive design on mobile
-- [ ] Verify keyboard shortcuts work
-- [ ] Check PWA installation works
-- [ ] Test offline functionality
+- [ ] `npm --prefix web-app test` and `npm --prefix web-app run lint` pass (also run in CI)
+- [ ] All 18 themes work (web + popup + detached + badge color)
+- [ ] Theme persists across reload; detached window opens/closes cleanly
+- [ ] Responsive layout + keyboard shortcuts checked
+- [ ] PWA install + offline reload checked
 
-## File Structure for Deployment
-
-Make sure your final structure looks like this:
+## File Structure
 
 ```
-apple-standby-clock/
-├── index.html
-├── css/styles.css
-├── js/app.js
-├── extension/
-│   ├── manifest.json
-│   ├── popup.html
-│   ├── detached.html
-│   ├── background.js
-│   ├── css/
-│   └── js/
-├── assets/
-├── sw.js
-├── manifest.json
-├── package.json
+standby-clock/
+├── shared/themes.js          # canonical theme definitions (edit here)
+├── scripts/sync-themes.js    # copies shared/themes.js to both apps
+├── web-app/                  # PWA (deployed to GitHub Pages)
+│   ├── index.html  css/  js/  assets/  manifest.json  sw.js
+├── browser-extension/        # MV3 extension (zipped for the Web Store)
+│   ├── manifest.json  background.js  popup.html  detached.html
+│   ├── css/  js/  icons/
+├── documentation/            # current docs + archive/ (historical fix logs)
 └── README.md
 ```
-
-## Environment Configuration
-
-No environment variables or build process required - this is a pure static site!
-
-## Performance Tips
-
-- All fonts are loaded from Google Fonts CDN
-- CSS and JS are minified in production
-- Service worker provides offline caching
-- Extension loads instantly with optimized code
-
----
-
-**Your Apple Standby Clock is ready to deploy! 🚀**

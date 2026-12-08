@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Apple Standby Clock - A beautiful, professional clock application with multiple themes">
     <meta name="keywords" content="clock, apple, standby, time, themes, professional">
-    <meta name="author" content="Your Name">
+    <meta name="author" content="Rijan">
     
     <!-- Open Graph Meta Tags -->
     <meta property="og:title" content="Apple Standby Clock">
     <meta property="og:description" content="Professional clock application with Apple Standby aesthetics">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://yourdomain.com">
+    <meta property="og:url" content="https://rijankanxo.github.io/standby-clock/">
     <meta property="og:image" content="./assets/images/preview.png">
     
     <!-- Twitter Card Meta Tags -->
@@ -21,7 +21,7 @@
     <meta name="twitter:image" content="./assets/images/preview.png">
     
     <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="./assets/images/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/images/favicon-32x32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/images/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/images/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="./assets/images/favicon-16x16.png">
@@ -36,12 +36,11 @@
     
     <!-- Preload Critical Resources -->
     <link rel="preload" href="./css/styles.css" as="style">
-    <link rel="preload" href="./js/app.js" as="script">
     
-    <!-- Google Fonts for Theme Variations -->
+    <!-- Theme fonts are loaded lazily per theme by js/app.js (loadThemeFont).
+         Only preconnect here — no render-blocking all-families stylesheet. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Mono:wght@400;700&family=Poppins:wght@300;400;600&family=Inter:wght@300;400;500&family=Roboto+Mono:wght@400;500&family=Orbitron:wght@400;700;900&family=Press+Start+2P&family=Rajdhani:wght@300;400;600&family=Courier+Prime:wght@400;700&family=Nunito:wght@300;400;600&display=swap" rel="stylesheet">
     
     <!-- Stylesheet -->
     <link rel="stylesheet" href="./css/styles.css">
@@ -51,82 +50,82 @@
 <body>
     <!-- Theme Toggle Container -->
     <div class="theme-toggle-container">
-        <button class="theme-toggle" aria-label="Cycle through color themes">
+        <button class="theme-toggle" aria-expanded="false" aria-controls="themeDropdown" aria-label="Cycle through color themes">
             <span aria-hidden="true">🎨</span>
             <span>Theme</span>
         </button>
         
         <!-- Theme Dropdown Menu -->
         <div class="theme-dropdown" id="themeDropdown">
-            <div class="theme-dropdown-item" data-theme="default">
+            <div class="theme-dropdown-item" data-theme="default" tabindex="0" role="button">
                 <div class="theme-preview default"></div>
                 <span>Classic Black</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="dark-blue">
+            <div class="theme-dropdown-item" data-theme="dark-blue" tabindex="0" role="button">
                 <div class="theme-preview dark-blue"></div>
                 <span>Dark Blue</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="purple">
+            <div class="theme-dropdown-item" data-theme="purple" tabindex="0" role="button">
                 <div class="theme-preview purple"></div>
                 <span>Purple</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="green">
+            <div class="theme-dropdown-item" data-theme="green" tabindex="0" role="button">
                 <div class="theme-preview green"></div>
                 <span>Green</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="red">
+            <div class="theme-dropdown-item" data-theme="red" tabindex="0" role="button">
                 <div class="theme-preview red"></div>
                 <span>Red</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="orange">
+            <div class="theme-dropdown-item" data-theme="orange" tabindex="0" role="button">
                 <div class="theme-preview orange"></div>
                 <span>Orange</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="pink">
+            <div class="theme-dropdown-item" data-theme="pink" tabindex="0" role="button">
                 <div class="theme-preview pink"></div>
                 <span>Pink</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="midnight">
+            <div class="theme-dropdown-item" data-theme="midnight" tabindex="0" role="button">
                 <div class="theme-preview midnight"></div>
                 <span>Midnight</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="aqua">
+            <div class="theme-dropdown-item" data-theme="aqua" tabindex="0" role="button">
                 <div class="theme-preview aqua"></div>
                 <span>Aqua</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="sunset">
+            <div class="theme-dropdown-item" data-theme="sunset" tabindex="0" role="button">
                 <div class="theme-preview sunset"></div>
                 <span>Sunset</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="forest">
+            <div class="theme-dropdown-item" data-theme="forest" tabindex="0" role="button">
                 <div class="theme-preview forest"></div>
                 <span>Forest</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="ocean">
+            <div class="theme-dropdown-item" data-theme="ocean" tabindex="0" role="button">
                 <div class="theme-preview ocean"></div>
                 <span>Ocean</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="neon">
+            <div class="theme-dropdown-item" data-theme="neon" tabindex="0" role="button">
                 <div class="theme-preview neon"></div>
                 <span>Neon</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="retro">
+            <div class="theme-dropdown-item" data-theme="retro" tabindex="0" role="button">
                 <div class="theme-preview retro"></div>
                 <span>Retro</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="cyber">
+            <div class="theme-dropdown-item" data-theme="cyber" tabindex="0" role="button">
                 <div class="theme-preview cyber"></div>
                 <span>Cyber</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="minimal">
+            <div class="theme-dropdown-item" data-theme="minimal" tabindex="0" role="button">
                 <div class="theme-preview minimal"></div>
                 <span>Minimal</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="vintage">
+            <div class="theme-dropdown-item" data-theme="vintage" tabindex="0" role="button">
                 <div class="theme-preview vintage"></div>
                 <span>Vintage</span>
             </div>
-            <div class="theme-dropdown-item" data-theme="aurora">
+            <div class="theme-dropdown-item" data-theme="aurora" tabindex="0" role="button">
                 <div class="theme-preview aurora"></div>
                 <span>Aurora</span>
             </div>
@@ -135,12 +134,14 @@
     
     <!-- Main Clock Display -->
     <main>
-        <div id="clock" role="timer" aria-live="polite" aria-label="Current time">
+        <div id="clock" role="timer" aria-live="off" aria-label="Current time">
             <div class="time-container">
                 <span class="time-part" aria-label="Hours">00</span>
                 <span class="time-separator" aria-hidden="true">:</span>
                 <span class="time-part" aria-label="Minutes">00</span>
+                <span class="ampm" id="ampm" aria-hidden="true">AM</span>
             </div>
+            <span class="visually-hidden" id="srTime" aria-live="polite"></span>
         </div>
         
         <!-- Date Display -->
@@ -292,6 +293,7 @@
     </footer>
     
     <!-- JavaScript -->
+    <script src="./js/themes.js"></script>
     <script src="./js/app.js"></script>
 </body>
 </html>

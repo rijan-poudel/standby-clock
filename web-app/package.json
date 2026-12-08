@@ -1,14 +1,14 @@
 {
   "name": "apple-standby-clock",
-  "version": "2.0.0",
+  "version": "1.0.1",
   "description": "A beautiful Apple Standby-style clock with 18 themes, browser extension, and professional design",
   "main": "index.html",
   "scripts": {
     "start": "npx serve .",
     "dev": "npx live-server .",
     "build": "echo 'Static site - no build process needed'",
-    "test": "echo 'No tests configured'",
-    "lint": "npx eslint js/ --ext .js",
+    "test": "node --test tests/clock.test.js tests/badge.test.js tests/themes-sync.test.js tests/manifest-assets.test.js",
+    "lint": "node --check js/app.js && node --check js/themes.js && node --check sw.js && node --check ../browser-extension/background.js && node --check ../browser-extension/js/themes.js && node --check ../browser-extension/js/popup.js && node --check ../browser-extension/js/detached.js && node --check ../shared/themes.js && node --check ../scripts/sync-themes.js",
     "format": "npx prettier --write .",
     "deploy": "echo 'Deploy to your preferred hosting service'"
   },
@@ -23,19 +23,18 @@
     "responsive",
     "accessibility",
     "extension",
-    "chrome",
-    "monkeytype"
+    "chrome"
   ],
   "author": "Rijan",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/apple-standby-clock.git"
+    "url": "https://github.com/RijanKanxo/standby-clock.git"
   },
   "bugs": {
-    "url": "https://github.com/yourusername/apple-standby-clock/issues"
+    "url": "https://github.com/RijanKanxo/standby-clock/issues"
   },
-  "homepage": "https://yourusername.github.io/apple-standby-clock",
+  "homepage": "https://rijankanxo.github.io/standby-clock/",
   "devDependencies": {
     "eslint": "^8.0.0",
     "prettier": "^2.0.0",
@@ -48,7 +47,7 @@
     "not dead"
   ],
   "engines": {
-    "node": ">=14.0.0"
+    "node": ">=18.0.0"
   },
   "files": [
     "index.html",

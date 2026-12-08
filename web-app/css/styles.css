@@ -1,5 +1,5 @@
 /* Apple Standby Clock - Professional Stylesheet */
-@import url('https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@100;200;300;400;500;600;700;800;900&display=swap');
+/* Theme fonts are loaded lazily per theme by js/app.js (see THEME_FONTS). */
 
 /* ===== BASE STYLES ===== */
 * {
@@ -25,7 +25,7 @@ body {
     justify-content: center;
     align-items: center;
     background: var(--bg-color);
-    font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     overflow: hidden;
     position: fixed;
     top: 0;
@@ -258,6 +258,24 @@ main {
     position: relative;
 }
 
+.ampm {
+    font-size: 0.25em;
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    align-self: flex-start;
+    margin-top: 0.15em;
+    opacity: 0.8;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
 .time-separator {
     opacity: 1;
     animation: blink 2s ease-in-out infinite;
@@ -415,8 +433,11 @@ body::before {
     gap: 12px;
 }
 
-.theme-dropdown-item:hover {
+.theme-dropdown-item:hover,
+.theme-dropdown-item:focus-visible {
     background: rgba(255, 255, 255, 0.1);
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
 }
 
 .theme-dropdown-item.active {
@@ -985,7 +1006,25 @@ body.theme-minimal .theme-toggle {
         animation: none;
     }
     
-    .time-separator {
+    .ampm {
+    font-size: 0.25em;
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    align-self: flex-start;
+    margin-top: 0.15em;
+    opacity: 0.8;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.time-separator {
         animation: none;
     }
     
@@ -1020,75 +1059,4 @@ body.theme-minimal .theme-toggle {
     .date-display {
         color: black !important;
     }
-}
-
-/* Minimal Theme UI Fixes */
-body.theme-minimal .theme-dropdown {
-    background: #fff;
-    border: 2px solid #333333;
-    color: #333333;
-}
-
-body.theme-minimal .theme-dropdown::before {
-    border-bottom: 7px solid #333333;
-}
-
-body.theme-minimal .theme-dropdown-item {
-    color: #333333;
-    background: transparent;
-}
-
-body.theme-minimal .theme-dropdown-item:hover,
-body.theme-minimal .theme-dropdown-item.active {
-    background: rgba(51, 51, 51, 0.08);
-    color: #111;
-}
-
-body.theme-minimal .theme-dropdown-item .theme-preview {
-    border-color: #333333;
-}
-
-body.theme-minimal .theme-indicator {
-    background: rgba(51, 51, 51, 0.05);
-    border: 2px solid #333333;
-}
-
-body.theme-minimal .theme-current {
-    background: rgba(51, 51, 51, 0.08);
-    border: 2px solid #333333;
-}
-
-body.theme-minimal .theme-current-dot {
-    border-color: #333333;
-}
-
-body.theme-minimal .theme-current-name {
-    color: #333333;
-}
-
-body.theme-minimal .theme-dot {
-    border-color: #333333;
-}
-
-body.theme-minimal .theme-nav-btn {
-    background: rgba(51, 51, 51, 0.1);
-    color: #333333;
-    border: 1px solid #333333;
-}
-
-body.theme-minimal .theme-nav-btn:hover {
-    background: rgba(51, 51, 51, 0.2);
-    color: #111;
-}
-
-body.theme-minimal .app-footer p,
-body.theme-minimal .app-footer .github-link {
-    color: #333333 !important;
-    opacity: 1 !important;
-}
-
-body.theme-minimal .theme-toggle {
-    border: 1px solid #333333 !important;
-    background: #fff !important;
-    color: #333333 !important;
 }

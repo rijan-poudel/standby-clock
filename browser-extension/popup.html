@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Apple Standby Clock</title>
+    <link rel="stylesheet" href="css/themes.css">
     <link rel="stylesheet" href="css/popup.css">
 </head>
 <body>
@@ -14,6 +15,7 @@
                 <span class="time-part" id="hours">00</span>
                 <span class="time-separator">:</span>
                 <span class="time-part" id="minutes">00</span>
+                <span class="ampm" id="ampm" aria-hidden="true">AM</span>
             </div>
             <div class="date-display" id="dateDisplay">
                 Loading date...
@@ -22,7 +24,7 @@
         
         <!-- Control Buttons -->
         <div class="controls">
-            <button class="control-btn theme-btn" id="themeBtn" title="Change Theme">
+            <button class="control-btn theme-btn" id="themeBtn" aria-expanded="false" aria-controls="themeSelector" title="Change Theme">
                 🎨
             </button>
             <button class="control-btn detach-btn" id="detachBtn" title="Open Detached Window">
@@ -44,75 +46,75 @@
         
         <!-- Theme Selector -->
         <div class="theme-selector" id="themeSelector">
-            <div class="theme-option" data-theme="default">
+            <div class="theme-option" data-theme="default" tabindex="0" role="button">
                 <div class="theme-preview default"></div>
                 <span>Classic</span>
             </div>
-            <div class="theme-option" data-theme="dark-blue">
+            <div class="theme-option" data-theme="dark-blue" tabindex="0" role="button">
                 <div class="theme-preview dark-blue"></div>
                 <span>Blue</span>
             </div>
-            <div class="theme-option" data-theme="purple">
+            <div class="theme-option" data-theme="purple" tabindex="0" role="button">
                 <div class="theme-preview purple"></div>
                 <span>Purple</span>
             </div>
-            <div class="theme-option" data-theme="green">
+            <div class="theme-option" data-theme="green" tabindex="0" role="button">
                 <div class="theme-preview green"></div>
                 <span>Green</span>
             </div>
-            <div class="theme-option" data-theme="red">
+            <div class="theme-option" data-theme="red" tabindex="0" role="button">
                 <div class="theme-preview red"></div>
                 <span>Red</span>
             </div>
-            <div class="theme-option" data-theme="orange">
+            <div class="theme-option" data-theme="orange" tabindex="0" role="button">
                 <div class="theme-preview orange"></div>
                 <span>Orange</span>
             </div>
-            <div class="theme-option" data-theme="pink">
+            <div class="theme-option" data-theme="pink" tabindex="0" role="button">
                 <div class="theme-preview pink"></div>
                 <span>Pink</span>
             </div>
-            <div class="theme-option" data-theme="midnight">
+            <div class="theme-option" data-theme="midnight" tabindex="0" role="button">
                 <div class="theme-preview midnight"></div>
                 <span>Midnight</span>
             </div>
-            <div class="theme-option" data-theme="aqua">
+            <div class="theme-option" data-theme="aqua" tabindex="0" role="button">
                 <div class="theme-preview aqua"></div>
                 <span>Aqua</span>
             </div>
-            <div class="theme-option" data-theme="sunset">
+            <div class="theme-option" data-theme="sunset" tabindex="0" role="button">
                 <div class="theme-preview sunset"></div>
                 <span>Sunset</span>
             </div>
-            <div class="theme-option" data-theme="forest">
+            <div class="theme-option" data-theme="forest" tabindex="0" role="button">
                 <div class="theme-preview forest"></div>
                 <span>Forest</span>
             </div>
-            <div class="theme-option" data-theme="ocean">
+            <div class="theme-option" data-theme="ocean" tabindex="0" role="button">
                 <div class="theme-preview ocean"></div>
                 <span>Ocean</span>
             </div>
-            <div class="theme-option" data-theme="neon">
+            <div class="theme-option" data-theme="neon" tabindex="0" role="button">
                 <div class="theme-preview neon"></div>
                 <span>Neon</span>
             </div>
-            <div class="theme-option" data-theme="retro">
+            <div class="theme-option" data-theme="retro" tabindex="0" role="button">
                 <div class="theme-preview retro"></div>
                 <span>Retro</span>
             </div>
-            <div class="theme-option" data-theme="cyber">
+            <div class="theme-option" data-theme="cyber" tabindex="0" role="button">
                 <div class="theme-preview cyber"></div>
                 <span>Cyber</span>
             </div>
-            <div class="theme-option" data-theme="minimal">
+            <div class="theme-option" data-theme="minimal" tabindex="0" role="button">
                 <div class="theme-preview minimal"></div>
                 <span>Minimal</span>
             </div>
-            <div class="theme-option" data-theme="vintage">
+            <div class="theme-option" data-theme="vintage" tabindex="0" role="button">
                 <div class="theme-preview vintage"></div>
                 <span>Vintage</span>
             </div>
-            <div class="theme-option" data-theme="aurora">
+            <div class="theme-option" data-theme="aurora" tabindex="0" role="button">
                 <div class="theme-preview aurora"></div>
                 <span>Aurora</span>
             </div>
@@ -120,6 +122,7 @@
 
     </div>
     
+    <script src="js/themes.js"></script>
     <script src="js/popup.js"></script>
 </body>
 </html>

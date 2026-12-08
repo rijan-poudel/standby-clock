@@ -1,13 +1,13 @@
 // Apple Standby Clock Extension - Detached Window Script
+// Theme list comes from js/themes.js (canonical: shared/themes.js).
+const DETACHED_THEMES = window.StandbyThemes.THEMES;
+
 class DetachedClock {
     constructor() {
-        this.themes = [
-            'default', 'dark-blue', 'purple', 'green', 'red', 'orange', 'pink',
-            'midnight', 'aqua', 'sunset', 'forest', 'ocean', 'neon', 'retro',
-            'cyber', 'minimal', 'vintage', 'aurora'
-        ];
+        this.themes = DETACHED_THEMES;
         this.currentTheme = 'default';
         this.currentThemeIndex = 0;
+        this.clockTimeout = null;
         this.init();
     }
 
@@ -18,33 +18,40 @@ class DetachedClock {
     }
 
     setupEventListeners() {
-        // Theme cycle button
         document.getElementById('themeCycle').addEventListener('click', () => {
             this.cycleTheme();
         });
-
-        // Close button
         document.getElementById('closeBtn').addEventListener('click', () => {
             this.closeWindow();
         });
-
-        // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
-            switch (e.key) {
-                case ' ':
-                    e.preventDefault();
-                    this.cycleTheme();
-                    break;
-                case 'Escape':
-                    this.closeWindow();
-                    break;
+            // Don't hijack Space when a button is focused.
+            if (e.target && e.target.closest && e.target.closest('button') && e.key === ' ') return;
+            if (e.key === ' ') {
+                e.preventDefault();
+                this.cycleTheme();
+            } else if (e.key === 'Escape') {
+                this.closeWindow();
             }
         });
+        window.addEventListener('beforeunload', () => this.stopClock());
     }
 
     startClock() {
+        this.stopClock();
         this.updateClock();
-        setInterval(() => this.updateClock(), 1000);
+        const tick = () => {
+            this.updateClock();
+            this.clockTimeout = setTimeout(tick, 1000 - (Date.now() % 1000));
+        };
+        this.clockTimeout = setTimeout(tick, 1000 - (Date.now() % 1000));
+    }
+
+    stopClock() {
+        if (this.clockTimeout) {
+            clearTimeout(this.clockTimeout);
+            this.clockTimeout = null;
+        }
     }
 
     updateClock() {
@@ -55,36 +62,31 @@ class DetachedClock {
 
         document.getElementById('hours').textContent = hours.toString().padStart(2, '0');
         document.getElementById('minutes').textContent = minutes.toString().padStart(2, '0');
+        const ampmEl = document.getElementById('ampm');
+        if (ampmEl) ampmEl.textContent = ampm;
 
-        // Update date
-        const options = { 
-            weekday: 'short', 
-            month: 'short', 
-            day: 'numeric' 
-        };
-        const dateString = now.toLocaleDateString('en-US', options);
-        document.getElementById('dateDisplay').textContent = dateString + ' ' + ampm;
+        const options = { weekday: 'short', month: 'short', day: 'numeric' };
+        document.getElementById('dateDisplay').textContent =
+            now.toLocaleDateString(undefined, options);
     }
 
     loadThemeFromURL() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const theme = urlParams.get('theme') || 'default';
-        this.setTheme(theme);
+        const theme = new URLSearchParams(window.location.search).get('theme');
+        this.setTheme(this.themes.includes(theme) ? theme : 'default');
     }
 
     setTheme(theme) {
+        if (!this.themes.includes(theme)) theme = 'default';
         this.currentTheme = theme;
         this.currentThemeIndex = this.themes.indexOf(theme);
-        document.body.className = theme !== 'default' ? `theme-${theme}` : '';
-        
-        // Save theme
+        document.body.classList.remove(...this.themes.map(t => `theme-${t}`));
+        if (theme !== 'default') document.body.classList.add(`theme-${theme}`);
         chrome.runtime.sendMessage({ action: 'saveTheme', theme: theme });
     }
 
     cycleTheme() {
         this.currentThemeIndex = (this.currentThemeIndex + 1) % this.themes.length;
-        const newTheme = this.themes[this.currentThemeIndex];
-        this.setTheme(newTheme);
+        this.setTheme(this.themes[this.currentThemeIndex]);
     }
 
     closeWindow() {
@@ -93,7 +95,6 @@ class DetachedClock {
     }
 }
 
-// Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
     new DetachedClock();
 });
